@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard Mekanik</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><b>Mekanik</b><div><span id="who"></span><button class="btn sm" onclick="logout()">Logout</button></div></nav>
+<div class="wrap"><div class="grid" id="st"></div><h2 style="margin:24px 0 10px">Daftar Pekerjaan</h2><div class="grid" id="jobs"></div></div>
+<script src="storage.js"></script><script>
+const me=guard('mekanik');$('who').textContent=me.name;
+function render(){const j=getData('bookings').filter(b=>b.mech===me.name&&b.status<7);
+$('st').innerHTML=[['Total Pekerjaan',j.length],['Hari Ini',j.filter(b=>b.date===today()).length],['Sedang Dikerjakan',j.filter(b=>b.status===3).length],['Selesai',j.filter(b=>b.status>=5).length]].map(x=>`<div class="card stat"><b>${x[1]}</b>${x[0]}</div>`).join('');
+$('jobs').innerHTML=j.map(b=>`<div class="card"><h3>${esc(b.id)} · ${esc(b.plat)}</h3><p>${esc(b.name)} – ${esc(b.brand)} ${esc(b.type)}<br>${esc(svcNames(b))}<br>${b.date} ${b.slot}<br><i>Keluhan: ${esc(b.complaint)||'-'}</i></p>
+<label>Status</label><select id="s${b.id}">${STATUS.slice(0,7).map((s,i)=>`<option value="${i}" ${i===b.status?'selected':''}>${s}</option>`).join('')}</select>
+<label>Hasil pemeriksaan</label><textarea id="r${b.id}" rows="2">${esc(b.result)}</textarea><label>Catatan / suku cadang</label><textarea id="n${b.id}" rows="2">${esc(b.notes)}</textarea><label>Total biaya akhir (Rp)</label><input id="f${b.id}" type="number" value="${+b.final||''}"><br><br><button class="btn sm" onclick="save('${b.id}')">Simpan</button></div>`).join('')||'<p>Belum ada pekerjaan untuk Anda. Admin perlu menugaskan booking.</p>'}
+function save(id){updateData('bookings',id,{status:+$('s'+id).value,result:$('r'+id).value,notes:$('n'+id).value,final:+$('f'+id).value||0});toast('Tersimpan');render()}
+render();</script></body></html>

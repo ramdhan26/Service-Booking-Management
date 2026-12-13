@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cek Status Servis</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><b>🔧 Bengkel Motor</b><div><a href="index.html">Beranda</a><a class="btn sm" href="booking.html">Booking</a></div></nav>
+<div class="wrap" style="max-width:640px"><h1>Pantau Status Servis Motor Anda</h1><p>Masukkan kode booking dan nomor WhatsApp untuk mengetahui perkembangan servis kendaraan Anda.</p>
+<form class="card" id="f" style="margin:16px 0"><label>Kode Booking</label><input id="cd" required><label>Nomor WhatsApp</label><input id="wa" required><br><br><button class="btn">Lacak Servis</button></form><div id="out"></div></div>
+<script src="storage.js"></script><script>
+function show(){const f=$('f');const b=getData('bookings').find(x=>x.id===$('cd').value.trim().toUpperCase()&&normWA(x.wa)===normWA($('wa').value));
+if(!b){$('out').innerHTML='';return toast('Kode atau nomor WhatsApp tidak cocok')}
+$('out').innerHTML=`<div class="card"><p><b>${esc(b.id)}</b> · ${esc(b.name)}<br>${esc(b.plat)} · ${esc(b.brand)} ${esc(b.type)}<br>${esc(svcNames(b))}<br>Jadwal: ${b.date} · ${b.slot}</p>`+(b.status===7?'<p style="color:#ff5d5d"><b>Booking ditolak.</b></p>':`<ul class="tl">${STATUS.slice(0,7).map((s,i)=>`<li class="${i<b.status?'done':i===b.status?'act':''}">${s}</li>`).join('')}</ul>`)+`<p><b>Hasil pemeriksaan:</b> ${esc(b.result)||'-'}<br><b>Catatan mekanik:</b> ${esc(b.notes)||'-'}<br><b>Estimasi:</b> ${rp(b.est)}<br><b>Total akhir:</b> ${b.final?rp(b.final):'-'}</p></div>`}
+$('f').onsubmit=e=>{e.preventDefault();show()};addEventListener('storage',()=>$('out').innerHTML&&show());
+</script></body></html>

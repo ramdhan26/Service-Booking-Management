@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard Admin</title><link rel="stylesheet" href="style.css"><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script></head><body>
+<nav><b>Admin Bengkel</b><div><span id="who"></span><button class="btn sm" onclick="logout()">Logout</button></div></nav>
+<div class="wrap"><div class="grid" id="st"></div>
+<div class="card" style="margin:20px 0"><canvas id="ch" height="90"></canvas></div>
+<div style="display:flex;gap:10px;margin-bottom:10px"><input id="q" placeholder="Cari kode/nama/plat"><select id="fs"><option value="">Semua status</option></select></div>
+<div class="tw"><table><thead><tr><th>Kode</th><th>Pelanggan</th><th>Plat</th><th>Layanan</th><th>Jadwal</th><th>Mekanik</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<script src="storage.js"></script><script>
+const me=guard('admin');$('who').textContent=me.name;let chart;Chart.defaults.color='#aab3c5';Chart.defaults.borderColor='#262F42';
+STATUS.forEach((s,i)=>$('fs').insertAdjacentHTML('beforeend',`<option value="${i}">${s}</option>`));
+function render(){const all=getData('bookings'),q=$('q').value.toLowerCase(),fs=$('fs').value;
+const rev=all.filter(b=>b.status>=5).reduce((a,b)=>a+(+b.final||+b.est),0);
+$('st').innerHTML=[['Total Booking',all.length],['Booking Hari Ini',all.filter(b=>b.date===today()).length],['Menunggu Konfirmasi',all.filter(b=>b.status===0).length],['Sedang Dikerjakan',all.filter(b=>b.status===3).length],['Servis Selesai',all.filter(b=>b.status>=5&&b.status<7||b.status===6).length],['Total Pendapatan',rp(rev)]].map(x=>`<div class="card stat"><b>${x[1]}</b>${x[0]}</div>`).join('');
+const m={};all.forEach(b=>m[b.date.slice(0,7)]=(m[b.date.slice(0,7)]||0)+1);const ks=Object.keys(m).sort();
+chart&&chart.destroy();chart=new Chart($('ch'),{type:'bar',data:{labels:ks,datasets:[{label:'Booking per bulan',data:ks.map(k=>m[k]),backgroundColor:'#F28C28'}]}});
+const mech=getData('mechanics');
+$('tb').innerHTML=all.filter(b=>(!fs||b.status==fs)&&(b.id+b.name+b.plat).toLowerCase().includes(q)).map(b=>`<tr><td>${esc(b.id)}</td><td>${esc(b.name)}</td><td>${esc(b.plat)}</td><td>${esc(svcNames(b))}</td><td>${b.date}<br>${b.slot}</td><td><select onchange="upd('${b.id}',{mech:this.value})"><option value="">-</option>${mech.map(x=>`<option ${x.name===b.mech?'selected':''}>${esc(x.name)}</option>`).join('')}</select></td><td><select onchange="upd('${b.id}',{status:+this.value})">${STATUS.map((s,i)=>`<option value="${i}" ${i===b.status?'selected':''}>${s}</option>`).join('')}</select></td><td><button class="btn sm alt" onclick="del('${b.id}')">Hapus</button></td></tr>`).join('')||'<tr><td colspan=8>Belum ada booking</td></tr>'}
+function upd(id,p){updateData('bookings',id,p);toast('Tersimpan');render()}
+function del(id){if(confirm('Hapus booking '+id+'?')){deleteData('bookings',id);toast('Dihapus');render()}}
+$('q').oninput=$('fs').onchange=render;addEventListener('storage',render);render();</script></body></html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Booking Servis</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><b>🔧 Bengkel Motor</b><div><a href="index.html">Beranda</a><a href="tracking.html">Cek Status</a></div></nav>
+<div class="wrap" style="max-width:720px"><div class="card" id="box"><h2>Booking Servis</h2>
+<form id="f"><h3>1. Data Pelanggan</h3><label>Nama lengkap *</label><input id="nm" required><label>Nomor WhatsApp *</label><input id="wa" required placeholder="08xxxxxxxxxx"><label>Alamat (opsional)</label><input id="ad">
+<h3 style="margin-top:20px">2. Data Kendaraan</h3><label>Nomor polisi *</label><input id="pl" required><label>Merek *</label><input id="br" required><label>Tipe *</label><input id="tp" required><label>Tahun</label><input id="yr" type="number"><label>Kilometer (opsional)</label><input id="km" type="number">
+<h3 style="margin-top:20px">3. Layanan</h3><div id="sv"></div><label>Jelaskan keluhan kendaraan Anda</label><textarea id="cp" rows="3"></textarea>
+<h3 style="margin-top:20px">4. Jadwal</h3><input type="date" id="dt" required><label>Jam</label><div class="slots" id="sl"></div>
+<p style="margin:20px 0">Estimasi biaya: <b class="price" id="es">Rp 0</b></p><button class="btn">Konfirmasi Booking</button></form></div></div>
+<script src="storage.js"></script><script>
+let slot='';const sel=new URLSearchParams(location.search).get('s');
+$('sv').innerHTML=getData('services').filter(s=>s.active).map(s=>`<label><input type="checkbox" value="${s.id}" data-p="${s.price}" ${s.id===sel?'checked':''}> ${esc(s.name)} – ${rp(s.price)} (${esc(s.dur)})</label>`).join('');
+$('dt').min=today();
+const picked=()=>[...document.querySelectorAll('#sv input:checked')];
+const used=(d,s)=>getData('bookings').filter(b=>b.date===d&&b.slot===s&&b.status!==7).length;
+function est(){$('es').textContent=rp(picked().reduce((a,c)=>a+ +c.dataset.p,0))}
+function slots(){$('sl').innerHTML='';SLOTS.forEach(s=>{const b=document.createElement('button');b.type='button';b.textContent=s;const full=!$('dt').value||used($('dt').value,s)>=settings().capacity;b.disabled=full;if(full&&$('dt').value)b.textContent+=' (penuh)';if(s===slot)b.className='on';b.onclick=()=>{slot=s;slots()};$('sl').append(b)})}
+$('sv').onchange=est;$('dt').onchange=()=>{slot='';slots()};est();slots();
+$('f').onsubmit=e=>{e.preventDefault();
+if(!/^(\+62|62|0)8\d{7,11}$/.test($('wa').value.replace(/[\s-]/g,'')))return toast('Nomor WhatsApp tidak valid');
+if(!picked().length)return toast('Pilih minimal satu layanan');
+if($('dt').value<today())return toast('Tanggal sudah lewat');
+if(!slot||used($('dt').value,slot)>=settings().capacity)return toast('Pilih jam yang tersedia');
+const b={id:generateBookingCode(),name:$('nm').value.trim(),wa:$('wa').value.trim(),addr:$('ad').value,plat:$('pl').value.trim().toUpperCase(),brand:$('br').value,type:$('tp').value,year:$('yr').value,km:$('km').value,services:picked().map(c=>c.value),complaint:$('cp').value,date:$('dt').value,slot,est:picked().reduce((a,c)=>a+ +c.dataset.p,0),status:0,mech:'',result:'',notes:'',final:0,created:Date.now()};
+saveData('bookings',[...getData('bookings'),b]);
+$('box').innerHTML=`<h2>✅ Booking Berhasil</h2><p>Kode booking Anda:</p><h1 style="color:var(--o)">${esc(b.id)}</h1><p>${esc(b.name)} · ${esc(b.plat)} · ${esc(b.brand)} ${esc(b.type)}<br>${esc(svcNames(b))}<br>${b.date} · ${b.slot}<br>Estimasi: ${rp(b.est)}</p><p>Simpan kode ini untuk <a href="tracking.html" style="color:var(--o)">cek status</a>.</p><button class="btn noprint" onclick="print()">Cetak Bukti</button> <a class="btn alt noprint" target="_blank" href="https://wa.me/${settings().wa}?text=${encodeURIComponent('Halo, saya booking servis kode '+b.id)}">WhatsApp Bengkel</a>`;toast('Booking tersimpan')}
+</script></body></html>
